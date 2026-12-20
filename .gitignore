@@ -1,0 +1,7 @@
+.env
+data/
+data/uploads/
+data/outbox.log
+node_modules/
+npm-debug.log
+.DS_Store

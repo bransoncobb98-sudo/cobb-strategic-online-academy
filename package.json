@@ -1,0 +1,15 @@
+{
+  "name": "cobb-strategic-online-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cobb Strategic Online Academy: non-Google professional development platform for Texas educators.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "reset": "node scripts/reset-db.mjs"
+  }
+}
