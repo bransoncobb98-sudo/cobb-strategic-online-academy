@@ -1,0 +1,50 @@
+# Render Blueprint for Cobb Strategic Online Academy
+# In the Render Dashboard: New, then Blueprint, then select this repository.
+services:
+  - type: web
+    name: cobb-academy
+    runtime: node
+    plan: 0.5c-512mb
+    buildCommand: npm install
+    startCommand: node server.mjs
+    healthCheckPath: /
+    disk:
+      name: academy-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      # Node 24 runtime
+      - key: NODE_VERSION
+        value: "24.22.1"
+      # Persistent disk folder for the SQLite database and uploaded files
+      - key: ACADEMY_DATA_DIR
+        value: /app/data
+      - key: NODE_ENV
+        value: production
+      - key: BASE_URL
+        value: https://academy.cobbllc.net
+      - key: DEMO_PAYMENTS
+        value: "0"
+      - key: ADMIN_NOTIFY_EMAIL
+        value: bransoncobb@cobbllc.net
+      - key: RESEND_FROM
+        value: "Cobb Strategic Online Academy <academy@cobbllc.net>"
+      # Secrets and initial accounts: set these values in the Render Dashboard.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: INSTRUCTOR_EMAIL
+        sync: false
+      - key: INSTRUCTOR_PASSWORD
+        sync: false
+      - key: STUDENT_EMAIL
+        sync: false
+      - key: STUDENT_PASSWORD
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
