@@ -1,0 +1,35 @@
+name: Import Academy app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download archive
+        run: |
+          set -euo pipefail
+          PAGE="https://tmpfiles.org/wMATsR1nwSC0/academy-repo.zip"
+          URL=$(curl -fsSL "$PAGE" | grep -o 'https://tmpfiles.org/dl/[^"]*academy-repo.zip' | head -1)
+          test -n "$URL"
+          curl -fsSL -o /tmp/academy-repo.zip "$URL"
+          echo "3666446f7adc1688f119bec594b4ae41dfe7c2b183a43708d862946bdd2aa63a  /tmp/academy-repo.zip" | sha256sum -c -
+      - name: Replace repository content
+        run: |
+          rm -rf .github README.md
+          unzip -q -o /tmp/academy-repo.zip -d .
+          git status --short
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import Cobb Strategic Online Academy app"
+          git push origin HEAD:main
