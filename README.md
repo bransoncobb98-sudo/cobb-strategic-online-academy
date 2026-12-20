@@ -80,7 +80,7 @@ Without Resend (local mode), emails go to `data/outbox.log`, and verification/re
 
 ## Hosting
 
-This is a standard Node.js app and can run on any non-Google host that provides Node 22.5+ (for example Render, Railway, Fly.io, or a VPS). Requirements:
+This is a standard Node.js app. It can run on any non-Google host that provides Node 22.5+ (for example Render, Railway, Fly.io, or a VPS). Requirements:
 
 - Start command: `node server.mjs`
 - Node version: 22.5 or newer (24 recommended)
@@ -88,16 +88,96 @@ This is a standard Node.js app and can run on any non-Google host that provides 
 - Environment variables from `.env.example`
 - HTTPS at `https://academy.cobbllc.net`, with `BASE_URL=https://academy.cobbllc.net`
 
-A `Dockerfile` is included. Example:
+A `render.yaml` Blueprint is included for Render. A `Dockerfile` is included for other hosts.
+
+### Deploy on Render with the Blueprint
+
+`render.yaml` at the repository root defines one Render web service:
+
+| Setting | Value |
+| --- | --- |
+| Name | `cobb-academy` |
+| Type and runtime | Web service, Node |
+| Plan | `0.5c-512mb` (paid; a persistent disk needs a paid plan) |
+| Node version | `24.22.1` (set by `NODE_VERSION`) |
+| Build command | `npm install` |
+| Start command | `node server.mjs` |
+| Health check path | `/` |
+| Persistent disk | `academy-data`, 1 GB, mounted at `/app/data` |
+| Data folder | `ACADEMY_DATA_DIR=/app/data` |
+| Environment | `NODE_ENV=production` |
+| Public URL | `BASE_URL=https://academy.cobbllc.net` |
+| Local test payments | `DEMO_PAYMENTS=0` (off) |
+| Support alert email | `ADMIN_NOTIFY_EMAIL=bransoncobb@cobbllc.net` |
+| Email sender | `RESEND_FROM=Cobb Strategic Online Academy <academy@cobbllc.net>` |
+
+The SQLite database and uploaded files live on the persistent disk at `/app/data`. They survive deploys and restarts. Back up that folder regularly.
+
+#### 1. Create the Blueprint
+
+1. Push this repository to GitHub (branch `main`).
+2. Open the [Render Dashboard](https://dashboard.render.com). Select **New**, then **Blueprint**.
+3. Connect GitHub and select the `cobb-strategic-online-academy` repository.
+4. Render reads `render.yaml` and shows the `cobb-academy` service.
+5. Enter values for the dashboard keys in the next section.
+6. Approve the plan and create the Blueprint. Render builds and starts the service.
+
+#### 2. Enter the dashboard values
+
+These keys use `sync: false` in `render.yaml`. Render asks for their values during the first Blueprint creation. Secret values are not stored in the repository. You can change any value later on the service's **Environment** page in Render.
+
+| Key | Value to enter |
+| --- | --- |
+| `ADMIN_EMAIL` | Administrator email address (use a real address). |
+| `ADMIN_PASSWORD` | Administrator password (use a strong password). |
+| `INSTRUCTOR_EMAIL` | Instructor email address (use a real address). |
+| `INSTRUCTOR_PASSWORD` | Instructor password (use a strong password). |
+| `STUDENT_EMAIL` | Initial student email address (use a real address). |
+| `STUDENT_PASSWORD` | Initial student password (use a strong password). |
+| `STRIPE_SECRET_KEY` | Stripe secret key. Use a test key first. |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret. |
+| `RESEND_API_KEY` | Resend API key. |
+
+Notes:
+
+- The three accounts are created only when the database is empty, on the first start. Do not reuse the demo passwords from `.env.example`.
+- Render prompts for `sync: false` values only during the first Blueprint creation. If you add or change one later, edit it on the **Environment** page. Render does not update those values from the Blueprint.
+- Stripe and Resend are optional at first. Online Stripe checkout stays off until you add real Stripe keys. Production email stays off until you add a real Resend key.
+- `CPE_PROVIDER_NUMBER` is optional. Set it in the Admin portal under **Completions & CPE**, or add it on the **Environment** page.
+
+After the first deploy, open the `onrender.com` URL shown in Render and check that the Academy home page loads.
+
+#### 3. Add the custom domain `academy.cobbllc.net`
+
+1. In the Render Dashboard, open the `cobb-academy` service.
+2. Select **Settings**, then scroll to **Custom Domains**.
+3. Select **Add Custom Domain**, enter `academy.cobbllc.net`, and save. Render shows the service's `onrender.com` subdomain (for example `cobb-academy.onrender.com`).
+4. Open Cloudflare and select the `cobbllc.net` zone. Go to **DNS**, then **Records**.
+5. Add this record:
+   - **Type**: `CNAME`
+   - **Name**: `academy`
+   - **Target**: the `onrender.com` subdomain shown in Render
+   - **Proxy status**: **DNS only** (gray cloud)
+6. Do not add an `AAAA` record for `academy`. Render uses IPv4 only.
+7. Keep the existing Google Workspace MX and TXT records unchanged. Email to `bransoncobb@cobbllc.net` keeps working.
+8. Wait a few minutes for DNS to update. In Render, open **Custom Domains** and select **Verify** next to `academy.cobbllc.net`.
+9. Wait for Render to issue the TLS certificate. Open `https://academy.cobbllc.net` and check that the site loads.
+10. Optional: after Render shows the certificate as valid, you can set the Cloudflare record to **Proxied**. Keep **DNS only** if you do not need Cloudflare in front of Render.
+
+Set Cloudflare **SSL/TLS > Overview** to **Full** (Render's recommendation). `BASE_URL` is already set to `https://academy.cobbllc.net`, so email links and Stripe redirects use the custom domain.
+
+Stripe webhook endpoint: `https://academy.cobbllc.net/stripe/webhook` with the event `checkout.session.completed`.
+
+### Docker and other hosts
+
+A `Dockerfile` is included for hosts that run containers:
 
 ```bash
 docker build -t cobb-academy .
 docker run -p 8787:8787 -v cobb_academy_data:/app/data --env-file .env cobb-academy
 ```
 
-### DNS
-
-At Cloudflare DNS for `cobbllc.net`, add a record for `academy` pointing to the Node host (for example a CNAME to the host's address, or an A record), then add the domain in the host's settings. Keep Google Workspace MX/TXT records unchanged so `bransoncobb@cobbllc.net` email keeps working.
+For other hosts, add a DNS record for `academy` at Cloudflare that points to the host (a CNAME, or an A record if the host gives an IP address). Add the domain in the host's settings. Keep Google Workspace MX/TXT records unchanged so `bransoncobb@cobbllc.net` email keeps working.
 
 ## What is implemented
 
@@ -173,7 +253,7 @@ The SQLite database and uploads live in `data/`. Back up that folder together. T
 ## Not yet connected / known limits
 
 - No real Stripe or Resend credentials are included. Connect them in the host environment before accepting live payments and sending production email.
-- Domain `academy.cobbllc.net` is not yet pointed to a live host; the app was built and tested locally.
+- Domain `academy.cobbllc.net` is not yet pointed to a live host. The Render Blueprint is ready; see Hosting.
 - Group enrollment codes, district purchase orders, bulk account creation, and automated district completion reports are shown as pricing/contact flows and manual admin activation, not a bulk-import system.
 - Video streaming/hosting for recorded presentations is not built; module content is HTML. You can embed external video URLs in module content if needed.
 - CPE course approval is pending by design.
