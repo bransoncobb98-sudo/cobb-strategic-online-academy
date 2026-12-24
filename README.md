@@ -110,6 +110,7 @@ A `render.yaml` Blueprint is included for Render. A `Dockerfile` is included for
 | Local test payments | `DEMO_PAYMENTS=0` (off) |
 | Support alert email | `ADMIN_NOTIFY_EMAIL=bransoncobb@cobbllc.net` |
 | Email sender | `RESEND_FROM=Cobb Strategic Online Academy <academy@cobbllc.net>` |
+| CPE provider number | `CPE_PROVIDER_NUMBER=910105` |
 
 The SQLite database and uploaded files live on the persistent disk at `/app/data`. They survive deploys and restarts. Back up that folder regularly.
 
@@ -143,7 +144,7 @@ Notes:
 - The three accounts are created only when the database is empty, on the first start. Do not reuse the demo passwords from `.env.example`.
 - Render prompts for `sync: false` values only during the first Blueprint creation. If you add or change one later, edit it on the **Environment** page. Render does not update those values from the Blueprint.
 - Stripe and Resend are optional at first. Online Stripe checkout stays off until you add real Stripe keys. Production email stays off until you add a real Resend key.
-- `CPE_PROVIDER_NUMBER` is optional. Set it in the Admin portal under **Completions & CPE**, or add it on the **Environment** page.
+- `CPE_PROVIDER_NUMBER` is set to `910105` in `render.yaml`. You can change the provider name or number in the Admin portal under **Completions & CPE**.
 
 After the first deploy, open the `onrender.com` URL shown in Render and check that the Academy home page loads.
 
@@ -184,6 +185,7 @@ For other hosts, add a DNS record for `academy` at Cloudflare that points to the
 ### Public website
 - Home, About the Academy, Course Catalog, Course Details, CPE Information, FAQ, Contact and Support, Login, Registration, Forgot/Reset Password, Email Verification
 - Certificate verification (`/verify?number=...`) and printable certificate pages (`/certificates/:number`)
+- Privacy Policy (`/privacy`), Terms of Use (`/terms`), and Refund and Cancellation Policy (`/refunds`), linked in the footer, on the registration page, and on each course enrollment card
 
 ### Student portal
 - Registration with email verification, login, logout, password recovery
@@ -231,11 +233,11 @@ For other hosts, add a DNS record for `academy` at Cloudflare that points to the
 
 ## CPE status and compliance notes
 
-- The Production Practice Lab is **proposed** for 6 instructional clock-hours. It is marked "CPE approval pending" by default.
-- Public pages and certificates do not claim CPE credit until an administrator marks the course CPE-approved (**Admin → Courses → Mark CPE approved**).
-- Certificates issued before approval record completed clock-hours with a note that CPE eligibility was pending at issue.
-- Set the TEA CPE provider number in **Admin → Completions & CPE** once assigned; it prints on new certificates only.
-- Before offering CPE credit, verify course eligibility, clock-hour calculations, and documentation against current Texas CPE rules. Retain provider records for at least seven years.
+- **Provider:** Cobb Strategic Leadership & Behavior Services LLC is an approved Texas Education Agency Continuing Professional Education (CPE) provider, provider #910105. Public pages show this status and number. New certificates include the provider name and number.
+- `CPE_PROVIDER_NUMBER` defaults to `910105` (also set in `render.yaml` and `.env.example`). The provider name and number can be changed in **Admin → Completions & CPE**. Changes apply to new certificates only; existing certificates keep the values recorded at issue.
+- **Course status:** The Production Practice Lab is **proposed** for 6 instructional clock-hours and is marked "CPE approval pending" by default. Public pages and certificates do not claim CPE credit for the course until an administrator marks it CPE-approved (**Admin → Courses → Mark CPE approved**).
+- Certificates issued before course approval record completed clock-hours with a note that CPE eligibility was pending at issue.
+- Before offering course-level CPE credit, verify course eligibility, clock-hour calculations, and documentation against current Texas CPE rules. Retain provider records for at least seven years.
 
 ## Data export and backup
 
@@ -256,4 +258,4 @@ The SQLite database and uploads live in `data/`. Back up that folder together. T
 - Domain `academy.cobbllc.net` is not yet pointed to a live host. The Render Blueprint is ready; see Hosting.
 - Group enrollment codes, district purchase orders, bulk account creation, and automated district completion reports are shown as pricing/contact flows and manual admin activation, not a bulk-import system.
 - Video streaming/hosting for recorded presentations is not built; module content is HTML. You can embed external video URLs in module content if needed.
-- CPE course approval is pending by design.
+- CPE provider approval is in place (#910105). Course-level CPE approval for The Production Practice Lab is pending validation by design.

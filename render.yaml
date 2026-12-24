@@ -29,6 +29,8 @@ services:
         value: bransoncobb@cobbllc.net
       - key: RESEND_FROM
         value: "Cobb Strategic Online Academy <academy@cobbllc.net>"
+      - key: CPE_PROVIDER_NUMBER
+        value: "910105"
       # Secrets and initial accounts: set these values in the Render Dashboard.
       - key: ADMIN_EMAIL
         sync: false

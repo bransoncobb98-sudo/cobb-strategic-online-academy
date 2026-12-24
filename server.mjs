@@ -17,7 +17,8 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const PORT = Number(process.env.PORT || 8787);
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, "");
-const PROVIDER_DEFAULT = "Cobb Strategic Behavior & Leadership Services LLC";
+const PROVIDER_DEFAULT = "Cobb Strategic Leadership & Behavior Services LLC";
+const PROVIDER_NUMBER_DEFAULT = "910105";
 const RESEND_KEY = process.env.RESEND_API_KEY || "";
 const EMAIL_FROM = process.env.RESEND_FROM || "";
 const emailMode = RESEND_KEY && EMAIL_FROM ? "resend" : "console";
@@ -114,7 +115,7 @@ function providerName() {
   return setting("provider_name", PROVIDER_DEFAULT);
 }
 function providerNumber() {
-  return setting("provider_number", process.env.CPE_PROVIDER_NUMBER || "");
+  return setting("provider_number", process.env.CPE_PROVIDER_NUMBER || PROVIDER_NUMBER_DEFAULT);
 }
 
 async function sendEmail(to, subject, text) {
@@ -338,6 +339,9 @@ async function handlePublic(req, res, url, user) {
   }
   if (pathname === "/about") return page(res, { title: "About the Academy", user, active: "/about", body: V.publicAbout() });
   if (pathname === "/cpe") return page(res, { title: "CPE information", user, active: "/cpe", body: V.publicCpe() });
+  if (pathname === "/privacy") return page(res, { title: "Privacy Policy", description: "How Cobb Strategic Online Academy collects, uses, and protects personal information.", user, body: V.publicPrivacy() });
+  if (pathname === "/terms") return page(res, { title: "Terms of Use", description: "Terms for using Cobb Strategic Online Academy.", user, body: V.publicTerms() });
+  if (pathname === "/refunds") return page(res, { title: "Refund and Cancellation Policy", description: "Refund and cancellation policy for paid Academy enrollments.", user, body: V.publicRefundPolicy() });
   if (pathname === "/faq") return page(res, { title: "Frequently asked questions", user, active: "/faq", body: V.publicFaq() });
   if (pathname === "/contact") {
     if (req.method === "POST") {
@@ -1204,7 +1208,7 @@ async function handleAdmin(req, res, url, user) {
   if (pathname === "/admin/cpe" && req.method === "POST") {
     const form = Object.fromEntries(new URLSearchParams(req.rawBody || ""));
     setSetting("provider_name", String(form.provider_name || PROVIDER_DEFAULT).trim());
-    setSetting("provider_number", String(form.provider_number || "").trim());
+    setSetting("provider_number", String(form.provider_number || PROVIDER_NUMBER_DEFAULT).trim());
     audit(user.id, "cpe_settings_updated", `Provider: ${setting("provider_name")} / ${setting("provider_number") || "(none)"}`);
     return redirect(res, withMsg("/admin/completions", { n: "CPE provider settings saved." }));
   }
@@ -1269,7 +1273,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "POST") return await handlePortal(req, res, url, user);
       return sendJson(res, { ok: true });
     }
-    if (url.pathname === "/logout" || url.pathname === "/login" || url.pathname === "/register" || url.pathname === "/forgot" || url.pathname === "/reset" || url.pathname === "/verify-email" || url.pathname === "/verify" || url.pathname.startsWith("/certificates/") || ["/", "/about", "/cpe", "/faq", "/contact", "/courses"].includes(url.pathname) || /^\/courses\/[a-z0-9-]+$/.test(url.pathname)) {
+    if (url.pathname === "/logout" || url.pathname === "/login" || url.pathname === "/register" || url.pathname === "/forgot" || url.pathname === "/reset" || url.pathname === "/verify-email" || url.pathname === "/verify" || url.pathname.startsWith("/certificates/") || ["/", "/about", "/cpe", "/faq", "/contact", "/courses", "/privacy", "/terms", "/refunds"].includes(url.pathname) || /^\/courses\/[a-z0-9-]+$/.test(url.pathname)) {
       const handled = await handlePublic(req, res, url, user);
       if (handled !== false) return;
     }
